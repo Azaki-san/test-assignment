@@ -148,6 +148,53 @@ func TestCreateWithdrawal_Concurrent(t *testing.T) {
 	assert.Equal(t, 1, testutil.CountWithdrawals(t, pool, userID))
 }
 
+func TestCreateWithdrawal_ConcurrentSameIdempotencyKey(t *testing.T) {
+	svc, pool := setup(t)
+	userID := uuid.New()
+	testutil.SeedBalance(t, pool, userID, "1000")
+
+	req := service.CreateRequest{
+		UserID:         userID,
+		Amount:         decimal.RequireFromString("100"),
+		Currency:       "USDT",
+		Destination:    "0xABC",
+		IdempotencyKey: "concurrent-same-key",
+	}
+
+	const goroutines = 10
+	type result struct {
+		w   *domain.Withdrawal
+		err error
+	}
+	results := make([]result, goroutines)
+
+	var wg sync.WaitGroup
+	for i := 0; i < goroutines; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			w, _, err := svc.CreateWithdrawal(context.Background(), req)
+			results[i] = result{w, err}
+		}(i)
+	}
+	wg.Wait()
+
+	// Все запросы должны завершиться без ошибок
+	for i, r := range results {
+		require.NoError(t, r.err, "goroutine %d should not error", i)
+	}
+
+	// Все должны вернуть один и тот же ID
+	firstID := results[0].w.ID
+	for i, r := range results {
+		assert.Equal(t, firstID, r.w.ID, "goroutine %d should return the same withdrawal ID", i)
+	}
+
+	// В БД должна быть ровно одна запись и одно списание
+	assert.Equal(t, 1, testutil.CountWithdrawals(t, pool, userID))
+	assert.Equal(t, "900", testutil.GetBalance(t, pool, userID).String())
+}
+
 // --- Confirm ---
 
 func TestConfirmWithdrawal_Success(t *testing.T) {
