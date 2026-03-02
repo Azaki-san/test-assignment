@@ -83,14 +83,12 @@ func TestCreateAndGetWithdrawal(t *testing.T) {
 	require.NoError(t, repo.CreateLedgerEntry(context.Background(), tx, entry))
 	require.NoError(t, tx.Commit(context.Background()))
 
-	// GetByID
 	got, err := repo.GetByID(context.Background(), w.ID)
 	require.NoError(t, err)
 	assert.Equal(t, w.ID, got.ID)
 	assert.Equal(t, domain.StatusPending, got.Status)
 	assert.Equal(t, "100", got.Amount.String())
 
-	// GetByIdempotencyKey
 	got2, err := repo.GetByIdempotencyKey(context.Background(), "key-1")
 	require.NoError(t, err)
 	assert.Equal(t, w.ID, got2.ID)
@@ -131,7 +129,6 @@ func TestConfirmWithdrawal(t *testing.T) {
 	got, _ := repo.GetByID(context.Background(), w.ID)
 	assert.Equal(t, domain.StatusConfirmed, got.Status)
 
-	// Confirming again should fail
 	err := repo.ConfirmWithdrawal(context.Background(), w.ID)
 	assert.ErrorIs(t, err, domain.ErrInvalidStatus)
 }

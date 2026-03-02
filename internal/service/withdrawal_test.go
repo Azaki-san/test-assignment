@@ -48,11 +48,9 @@ func TestCreateWithdrawal_Success(t *testing.T) {
 	assert.Equal(t, domain.StatusPending, w.Status)
 	assert.Equal(t, "100", w.Amount.String())
 
-	// Balance deducted
 	remaining := testutil.GetBalance(t, pool, userID)
 	assert.Equal(t, "900", remaining.String())
 
-	// Ledger entry created
 	assert.Equal(t, 1, testutil.CountLedgerEntries(t, pool, w.ID))
 }
 
@@ -67,9 +65,8 @@ func TestCreateWithdrawal_InsufficientBalance(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, domain.ErrInsufficientFunds)
 
-	// Balance unchanged
 	assert.Equal(t, "50", testutil.GetBalance(t, pool, userID).String())
-	// No withdrawal created
+
 	assert.Equal(t, 0, testutil.CountWithdrawals(t, pool, userID))
 }
 
@@ -87,13 +84,11 @@ func TestCreateWithdrawal_Idempotent(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, isNew1)
 
-	// Second call with same key and payload
 	w2, isNew2, err := svc.CreateWithdrawal(context.Background(), req)
 	require.NoError(t, err)
 	assert.False(t, isNew2)
 	assert.Equal(t, w1.ID, w2.ID)
 
-	// Only one withdrawal, balance deducted once
 	assert.Equal(t, 1, testutil.CountWithdrawals(t, pool, userID))
 	assert.Equal(t, "900", testutil.GetBalance(t, pool, userID).String())
 }
@@ -110,7 +105,6 @@ func TestCreateWithdrawal_IdempotencyConflict(t *testing.T) {
 	_, _, err := svc.CreateWithdrawal(context.Background(), req1)
 	require.NoError(t, err)
 
-	// Same key, different destination
 	req2 := req1
 	req2.Destination = "0xDEF"
 	_, _, err = svc.CreateWithdrawal(context.Background(), req2)
@@ -149,7 +143,6 @@ func TestCreateWithdrawal_Concurrent(t *testing.T) {
 	}
 	wg.Wait()
 
-	// Only one should succeed — balance allows exactly one withdrawal of 100
 	assert.Equal(t, 1, success, "exactly one concurrent request should succeed")
 	assert.Equal(t, "0", testutil.GetBalance(t, pool, userID).String())
 	assert.Equal(t, 1, testutil.CountWithdrawals(t, pool, userID))
@@ -172,7 +165,6 @@ func TestConfirmWithdrawal_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, domain.StatusConfirmed, confirmed.Status)
 
-	// Ledger should now have debit + credit entries
 	assert.Equal(t, 2, testutil.CountLedgerEntries(t, pool, w.ID))
 }
 

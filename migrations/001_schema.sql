@@ -1,6 +1,5 @@
 -- migrations/001_schema.sql
 
--- User balances (one row per user, enforced non-negative)
 CREATE TABLE IF NOT EXISTS balances (
     user_id    UUID        PRIMARY KEY,
     amount     NUMERIC(20,8) NOT NULL DEFAULT 0
@@ -9,7 +8,6 @@ CREATE TABLE IF NOT EXISTS balances (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Withdrawal requests
 CREATE TABLE IF NOT EXISTS withdrawals (
     id               UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id          UUID        NOT NULL,
@@ -29,7 +27,6 @@ CREATE TABLE IF NOT EXISTS withdrawals (
 
 CREATE INDEX IF NOT EXISTS idx_withdrawals_user_id ON withdrawals (user_id);
 
--- Ledger entries: audit trail of balance changes
 CREATE TABLE IF NOT EXISTS ledger_entries (
     id             UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     withdrawal_id  UUID        NOT NULL REFERENCES withdrawals(id),
